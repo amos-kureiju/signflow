@@ -1,0 +1,191 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DocumentStatus {
+  DRAFT
+  PENDING
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum SigningOrderMode {
+  PARALLEL
+  SEQUENTIAL
+}
+
+enum DistributionMethod {
+  EMAIL
+  LINK_ONLY
+}
+
+enum RecipientRole {
+  SIGNER
+  APPROVER
+  VIEWER
+  CC
+}
+
+enum RecipientStatus {
+  PENDING
+  SENT
+  VIEWED
+  SIGNED
+  REJECTED
+}
+
+enum FieldType {
+  SIGNATURE
+  INITIAL
+  NAME
+  EMAIL
+  DATE
+  TEXT
+  CHECKBOX
+  DROPDOWN
+}
+
+model User {
+  id              String     @id @default(uuid())
+  email           String     @unique
+  name            String
+  password_hash   String
+  saved_signature String?    @db.Text
+  saved_initial   String?    @db.Text
+  created_at      DateTime   @default(now())
+  updated_at      DateTime   @updatedAt
+  documents       Document[]
+  folders         Folder[]
+
+  @@map("users")
+}
+
+model Folder {
+  id         String     @id @default(uuid())
+  owner_id   String
+  name       String
+  color      String     @default("zinc")
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt
+  owner      User       @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  documents  Document[]
+
+  @@unique([owner_id, name])
+  @@index([owner_id, created_at])
+  @@map("folders")
+}
+
+model Document {
+  id                     String             @id @default(uuid())
+  owner_id               String
+  folder_id              String?
+  title                  String
+  file_url               String
+  signed_file_url        String?
+  status                 DocumentStatus     @default(DRAFT)
+  is_template            Boolean            @default(false)
+  source_template_id     String?
+  direct_link_token      String?            @unique
+  direct_link_enabled    Boolean            @default(false)
+  direct_link_role       String?
+  signing_mode           SigningOrderMode   @default(PARALLEL)
+  distribution_method    DistributionMethod @default(EMAIL)
+  email_subject          String?
+  email_message          String?            @db.Text
+  date_format            String             @default("DD MMM YYYY")
+  redirect_url           String?
+  expires_at             DateTime?
+  initial_hash           String
+  final_hash             String?
+  created_at             DateTime           @default(now())
+  updated_at             DateTime           @updatedAt
+  completed_at           DateTime?
+  rejected_at            DateTime?
+  cancelled_at           DateTime?
+  cancel_reason          String?
+
+  owner      User        @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  folder     Folder?     @relation(fields: [folder_id], references: [id], onDelete: SetNull)
+  recipients Recipient[]
+  fields     Field[]
+  audit_logs AuditLog[]
+
+  @@index([owner_id, is_template, created_at])
+  @@index([folder_id])
+  @@map("documents")
+}
+
+model Recipient {
+  id               String          @id @default(uuid())
+  document_id      String
+  email            String
+  name             String
+  role             RecipientRole   @default(SIGNER)
+  signing_token    String          @unique
+  signing_order    Int             @default(1)
+  status           RecipientStatus @default(PENDING)
+  sent_at          DateTime?
+  viewed_at        DateTime?
+  signed_at        DateTime?
+  rejected_at      DateTime?
+  rejection_reason String?         @db.Text
+  created_at       DateTime        @default(now())
+
+  document Document @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  fields   Field[]
+
+  @@index([document_id, signing_order])
+  @@index([email, status])
+  @@map("recipients")
+}
+
+model Field {
+  id           String    @id @default(uuid())
+  document_id  String
+  recipient_id String
+  type         FieldType
+  page_number  Int
+  pos_x        Float
+  pos_y        Float
+  width        Float
+  height       Float
+  label        String?
+  placeholder  String?
+  value        String?   @db.Text
+  required     Boolean   @default(true)
+  read_only    Boolean   @default(false)
+  field_meta   Json?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  document  Document  @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  recipient Recipient @relation(fields: [recipient_id], references: [id], onDelete: Cascade)
+
+  @@index([document_id, page_number])
+  @@index([recipient_id])
+  @@map("fields")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  document_id  String
+  actor_email  String
+  action       String
+  details      Json?
+  ip_address   String
+  user_agent   String
+  prev_hash    String
+  current_hash String
+  created_at   DateTime @default(now())
+
+  document Document @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@index([document_id, created_at])
+  @@map("audit_logs")
+}

@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-[#FAFAFA] font-sans text-zinc-900 antialiased selection:bg-[#A2E771]/40 selection:text-zinc-900;
+}

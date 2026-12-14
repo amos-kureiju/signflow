@@ -15,6 +15,24 @@ Aplikasi web tanda tangan dokumen digital berdesain minimalis yang terinspirasi 
 
 ---
 
+## Tampilan Aplikasi
+
+### Dashboard & Manajemen Dokumen
+![Dashboard SignFlow](docs/screenshots/02-dashboard.png)
+
+### Editor Persiapan Dokumen (PDF Viewer & Field Overlay)
+![Editor Dokumen](docs/screenshots/03-document-editor.png)
+
+### Halaman Penandatanganan Publik
+![Halaman Penandatanganan Publik](docs/screenshots/06-public-signing.png)
+
+### Kotak Masuk, Template & Login
+| Kotak Masuk (Inbox) | Template | Login |
+|---|---|---|
+| ![Inbox](docs/screenshots/05-inbox.png) | ![Template](docs/screenshots/04-templates.png) | ![Login](docs/screenshots/01-login.png) |
+
+---
+
 ## Cara Menjalankan
 
 ### 1. Jalankan Infrastruktur (PostgreSQL, MinIO, Mailpit)

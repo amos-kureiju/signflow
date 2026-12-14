@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   serverExternalPackages: [
+    'pdf-lib',
     '@signpdf/signpdf',
     '@signpdf/signer-p12',
     '@signpdf/placeholder-pdf-lib',
